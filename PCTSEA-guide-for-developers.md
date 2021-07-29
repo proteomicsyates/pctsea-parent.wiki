@@ -52,8 +52,12 @@ Once all single cells have a score of similarity against the input protein list,
 Then, following the same principles described in the [GSEA analysis article](https://www.pathwaycommons.org/guide/primers/data_analysis/gsea/), we calculate the significance of the enrichment scores by randomly permutating the cell types of the single cells and recalculating the enrichment scores until having a distribution to use for calculating a p-value. This is implemented in the method `calculateSignificanceByCellTypesPermutations` where, after permutating the cell types, calls to the method *calculateEnrichmentScore* with the parameter flag `permutatedData=true`. Then, the p-value associated with each real enrichment score *x* of each cell type will be the proportion of random enrichment scores *x'* greater or equal to *x* divided by the total number of random enrichment scores obtained for that cell type.
 
 ### Enrichment score False Discovery Rate per cell type:
-Once we have a p-value per cell type, we want to calculate an FDR associated with each cell type, and we do this by using the real enrichment scores  *x<sub>t</sub>* of all cell types *t*, and all the random enrichment scores *x'<sub>t</sub>* of all cell types *t*. The FDR for a certain cell type *t* will be the number of real enrichment scores that are greater or equal than *x<sub>t</sub>* divided by the number of random enrichment scores that are greater or equal than *x<sub>t</sub>*. However, a factor of normalization by the number of cells in the cell type *t* is applied to that number. See line of code:
+Once we have a p-value per cell type, we want to calculate an FDR associated with each cell type, and we do this by using the real enrichment scores  *x<sub>t</sub>* of all cell types *t*, and all the random enrichment scores *x'<sub>t</sub>* of all cell types *t*. The FDR for a certain cell type *t* will be the number of random enrichment scores that are greater or equal than *x<sub>t</sub>* (`snull`) divided by the number of real enrichment scores that are greater or equal than *x<sub>t</sub>* (`sobs`). However, a factor of normalization by the number of cells in the cell type *t* is applied to that number. See line of code:
 ```java
-fdr = (1.0 * snull / sobs) * (1.0 * nobs / null);
+// nobs is the total number of real scores
+// nnull is the total number of random scores
+final int nobs = totalRealNormalizedScores.size();
+final int nnull = totalRandomNormalizedScores.size();
+fdr = (1.0 * snull / sobs) * (1.0 * nobs / nnull);
 ```
 This is implemented at the end of the method `calculateSignificanceByCellTypesPermutations`.
