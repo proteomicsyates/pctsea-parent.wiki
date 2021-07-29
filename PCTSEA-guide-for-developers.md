@@ -11,33 +11,35 @@ This class is well documented, with a lot of comments along the code, however he
 
 In order to change scoring methods, the developer should focus on method
 ```java
-private int calculateScoresToRankSingleCells(List<SingleCell> singleCellList,
-			GeneExpressionsRetriever interactorExpressions, ScoringSchema scoringSchema, boolean writeScoresFile,
-			boolean outputToLog, boolean getExpressionsUsedForScore, boolean takeZerosForCorrelation,
-			double minCorrelation) throws IOException
+private int calculateScoresToRankSingleCells(
+   List<SingleCell> singleCellList,
+   GeneExpressionsRetriever interactorExpressions, 
+   ScoringSchema scoringSchema, 
+   boolean writeScoresFile,
+   boolean outputToLog, 
+   boolean getExpressionsUsedForScore, 
+   boolean takeZerosForCorrelation,
+   double minCorrelation) throws IOException
 ```
 where depending on the *ScoringMethod* of the *ScoringSchema* a different score is calculated per *SingleCell* that reorder them in a ranking list used in the Kolmogorov-Smirnov test used for the calculation of the enrichment score.  
 
 Inside this method there is a *switch* clause that calls the appropriate method depending on the *ScoringMethod*:
 ```java
-
-				switch (scoringMethod) {
-				case PEARSONS_CORRELATION:
-					singleCell.calculateCorrelation(interactorExpressions, getExpressionsUsedForScore, minCorrelation);
-					break;
-				case SIMPLE_SCORE:
-					singleCell.calculateSimpleScore(interactorExpressions, getExpressionsUsedForScore, minCorrelation);
-					break;
-				case DOT_PRODUCT:
-					singleCell.calculateDotProductScore(interactorExpressions, takeZerosForCorrelation,
-							getExpressionsUsedForScore);
-					break;
-				case REGRESSION:
-					singleCell.calculateRegressionCoefficient(interactorExpressions, getExpressionsUsedForScore);
-					break;
-				default:
-					throw new IllegalArgumentException(
-							"Method " + scoringMethod.getScoreName() + " still not supported.");
-
-				}
+switch (scoringMethod) {
+   case PEARSONS_CORRELATION:
+      singleCell.calculateCorrelation(interactorExpressions, getExpressionsUsedForScore, minCorrelation);
+      break;
+   case SIMPLE_SCORE:
+      singleCell.calculateSimpleScore(interactorExpressions, getExpressionsUsedForScore, minCorrelation);
+      break;
+   case DOT_PRODUCT:
+      singleCell.calculateDotProductScore(interactorExpressions, takeZerosForCorrelation, getExpressionsUsedForScore); 
+      break;
+   case REGRESSION:
+      singleCell.calculateRegressionCoefficient(interactorExpressions, getExpressionsUsedForScore);
+      break;
+   default:
+      throw new IllegalArgumentException("Method " + scoringMethod.getScoreName() + " still not supported.");
+}
 ```
+As you can note, the implementation of the scores is actually performed inside of each singleCell object.  
