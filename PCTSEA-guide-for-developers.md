@@ -43,3 +43,5 @@ switch (scoringMethod) {
 }
 ```
 As you can note, the implementation of the scores is actually performed inside of each singleCell object.  
+
+Once all single cells have a score of similarityagainst the input protein list, we used the ranked list of single cells in a Kolmogorov-Smirnov test, following indications similar to [Gene Set Enrichment Analysis](https://www.pathwaycommons.org/guide/primers/data_analysis/gsea/).
