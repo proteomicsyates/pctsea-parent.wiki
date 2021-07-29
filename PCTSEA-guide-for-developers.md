@@ -23,6 +23,7 @@ private int calculateScoresToRankSingleCells(
 ```
 where depending on the *ScoringMethod* of the *ScoringSchema* a different score is calculated per *SingleCell* that reorder them in a ranking list used in the Kolmogorov-Smirnov test used for the calculation of the enrichment score.  
 
+### Similarity score calculation per single cell:
 Inside this method there is a *switch* clause that calls the appropriate method depending on the *ScoringMethod*:
 ```java
 switch (scoringMethod) {
@@ -44,4 +45,15 @@ switch (scoringMethod) {
 ```
 As you can note, the implementation of the scores is actually performed inside of each singleCell object.  
 
-Once all single cells have a score of similarityagainst the input protein list, we used the ranked list of single cells in a Kolmogorov-Smirnov test, following indications similar to [Gene Set Enrichment Analysis](https://www.pathwaycommons.org/guide/primers/data_analysis/gsea/).
+### Enrichment score calculation per cell type:
+Once all single cells have a score of similarity against the input protein list, we used the ranked list of single cells in a Kolmogorov-Smirnov test, following indications similar to [Gene Set Enrichment Analysis](https://www.pathwaycommons.org/guide/primers/data_analysis/gsea/). This is implemented in the method `calculateEnrichmentScore` and the enrichment scores are stored in the *CellTypeClassification* objects.
+
+### Enrichment score significance calculation per cell type:
+Then, following the same principles described in the [GSEA analysis article](https://www.pathwaycommons.org/guide/primers/data_analysis/gsea/), we calculate the significance of the enrichment scores by randomly permutating the cell types of the single cells and recalculating the enrichment scores until having a distribution to use for calculating a p-value. This is implemented in the method `calculateSignificanceByCellTypesPermutations` where, after permutating the cell types, calls to the method *calculateEnrichmentScore* with the parameter flag `permutatedData=true`. Then, the p-value associated with each real enrichment score *x* of each cell type will be the proportion of random enrichment scores *x'* greater or equal to *x* divided by the total number of random enrichment scores obtained for that cell type.
+
+### Enrichment score False Discovery Rate per cell type:
+Once we have a p-value per cell type, we want to calculate an FDR associated with each cell type, and we do this by using the real enrichment scores  *x<sub>t</sub>* of all cell types *t*, and all the random enrichment scores *x'<sub>t</sub>* of all cell types *t*. The FDR for a certain cell type *t* will be the number of real enrichment scores that are greater or equal than *x<sub>t</sub>* divided by the number of random enrichment scores that are greater or equal than *x<sub>t</sub>*. However, a factor of normalization by the number of cells in the cell type *t* is applied to that number. See line of code:
+```java
+fdr = (1.0 * snull / sobs) * (1.0 * nobs / null);
+```
+This is implemented at the end of the method `calculateSignificanceByCellTypesPermutations`.
