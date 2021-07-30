@@ -98,7 +98,7 @@ public class NewDatasetCreation {
 ***Insert the new dataset object***  
 ```java
 final Dataset dataset = new Dataset();
-dataset.setTag("HCL");
+dataset.setTag("HCL"); // the dataset Tag will be the unique key used to refer to that dataset
 dataset.setName("Construction of a human cell landscape at single-cell level");
 dataset.setReference("https://doi.org/10.1038/s41586-020-2157-4");
 if (projectMongoRepo.findByName(project.getName()).isEmpty()) {
