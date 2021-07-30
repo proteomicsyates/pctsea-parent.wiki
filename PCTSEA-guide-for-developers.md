@@ -61,3 +61,27 @@ final int nnull = totalRandomNormalizedScores.size();
 fdr = (1.0 * snull / sobs) * (1.0 * nobs / nnull);
 ```
 This is implemented at the end of the method `calculateSignificanceByCellTypesPermutations`.
+
+## How to insert a new dataset in the single cells rnaSeq database:
+This can be done in a separate script that reads the information from the new dataset and creates the appropriate objects and saves them into the MongoDB database.  
+
+```java
+// read from whatever file(s) you might have from a new dataset and build `Expression` objects
+final List<Expression> sces = readSingleCellExpressions(); 
+// size of insert queries
+int BATCH_SIZE = 1000;
+
+final List<Expression> batch = new ArrayList<Expression>();
+for (final Expression sce : sces) {
+    batch.add(sce);
+    if (batch.size() == BATCH_SIZE) {
+         mongoBaseService.saveExpressions(batch, statusListener);
+	 System.out.println(batch.size() + " entities saved in database");
+         batch.clear();
+    }
+}
+// save the remaining ones
+if (!batch.isEmpty()) {
+    mongoBaseService.saveExpressions(batch, statusListener);
+}
+```
