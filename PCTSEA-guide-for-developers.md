@@ -65,8 +65,84 @@ This is implemented at the end of the method `calculateSignificanceByCellTypesPe
 ## How to insert a new dataset in the single cells rnaSeq database:
 This can be done in a separate script that reads the information from the new dataset and creates the appropriate objects and saves them into the MongoDB database.  
 
+***Set up your code to have access to the MongoDB database:***  
+In order to have access to the database, you should use the utility class `MongoBaseService.java` from the pctsea-core module.  
+In addition, you will have to use Spring injection using some Spring annotations in order to get an instance of `MongoBaseService`. See the below code snippet as an example:  
 ```java
-// read from whatever file(s) you might have from a new dataset and build `Expression` objects
+@RunWith(SpringRunner.class)
+@AutoConfigureDataMongo
+@SpringBootTest(// we don't want a web environment to test
+		webEnvironment = WebEnvironment.NONE, //
+		properties = { "headles=false" //
+		              // if necessary: 
+                              ,"spring.config.location=classpath:/application-remoteTunnel.properties"//
+			      , "spring.jpa.hibernate.ddl-auto=create" 
+                }
+)
+public class NewDatasetCreation {
+        @Autowired
+	MongoBaseService mongoBaseService;
+        // if you want to access the database directly without the use of the methods in MongoBaseService, you can create the access to the repository like this, using @Autowired with all the *MongoRepository classes that are in the 'edu.scripps.yates.pctsea.db'
+	@Autowired
+	DatasetMongoRepository projectMongoRepo;
+	@Autowired
+	SingleCellMongoRepository singleCellMongoRepository;
+	
+	int batchSize = 5000;
+
+	@Test
+	public void DatasetCreation() {
+            // here will be the code explained below
+	}
+}
+```  
+
+***Insert the new dataset object***  
+```java
+final Dataset dataset = new Dataset();
+dataset.setTag("HCL");
+dataset.setName("Construction of a human cell landscape at single-cell level");
+dataset.setReference("https://doi.org/10.1038/s41586-020-2157-4");
+if (projectMongoRepo.findByName(project.getName()).isEmpty()) {
+    projectMongoRepo.save(dataset);
+}
+```
+***Read the single cell expressions from the new dataset and create the singleCell objects:***
+```java
+// where we keep the SingleCell objects
+List<SingleCell> singleCellList = new ArrayList<SingleCell>();
+
+List<Expression> readSingleCellExpressions() {
+   List<Expression> sces = new ArrayList<Expression>();
+   // this would be rather in a loop in which we read from the files from the new dataset:
+   String singleCellName = "single_cell_identifier_1234";
+   String cellType = "neuron";
+   String biomaterial = "brain";
+   String datasetTag = dataset.getTag(); // we need to associate the single cell with the dataset
+
+   // create singleCell object (be careful because we don't want duplicated singleCells in the DB, check whether the singleCell has already created by querying by its unique name
+   SingleCell singleCelldb = new SingleCell(singleCellName, cellType, biomaterial, datasetTag);
+   // store it in a list
+   singleCellList.add(singleCelldb);
+   // create single cell expression of a Gene
+   String gene = "ALDOA";
+   double expressionValue = 4.3;
+
+   // Create Expression object
+   final Expression sce = new Expression();
+   sce.setCell(singleCelldb); // associate Expression with SingleCell
+   sce.setGene(gene);
+   sce.setExpression(expressionValue);
+   sce.setProjectTag(datasetTag);
+   
+   // add Expression to a list of Expression objects
+   sces.add(sce);
+
+   return sces;
+}
+```
+***Save the Expression objects that are coming from previous method:***
+```java
 final List<Expression> sces = readSingleCellExpressions(); 
 // size of insert queries
 int BATCH_SIZE = 1000;
@@ -83,5 +159,26 @@ for (final Expression sce : sces) {
 // save the remaining ones
 if (!batch.isEmpty()) {
     mongoBaseService.saveExpressions(batch, statusListener);
+}
+```
+***Save SingleCells that are in the list singleCellList:***  
+```java
+final List<SingleCell> batch = new ArrayList<SingleCell>();
+// to check whether the single cell was already stored:
+Set<String> singleCellsInDB = new HashSet<String>();
+for (final SingleCell sc : singleCellList) {
+	if (!singleCellsInDB.contains(sc.getName())) {
+		batch.add(sc);
+	}
+	if (batch.size() == BATCH_SIZE) {
+                mongoBaseService.saveSingleCells(batch, statusListener);
+		singleCellsInDB.addAll(batch.stream().map(sc2 -> sc2.getName()).collect(Collectors.toList()));
+		batch.clear();
+	}
+}
+// store the remaining ones:
+if (!batch.isEmpty()) {
+	mongoBaseService.saveSingleCells(batch, statusListener);
+	singleCellsInDB.addAll(batch.stream().map(sc2 -> sc2.getName()).collect(Collectors.toList()));
 }
 ```
