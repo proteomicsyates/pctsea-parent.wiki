@@ -180,3 +180,6 @@ if (!batch.isEmpty()) {
 	singleCellsInDB.addAll(batch.stream().map(sc2 -> sc2.getName()).collect(Collectors.toList()));
 }
 ```
+
+### Shiny apps for visualization of results:
+PCTSEA contains two shiny apps for the visualization of the results one for the visualization of one result [here](https://github.com/proteomicsyates/pctsea-parent/tree/82ad92d0aa6d8c8c8223eecc1dc22c258115811a/pctseaweb/shinyR), and the other for generating a heatmap from the results of multiple results [here](https://github.com/proteomicsyates/pctsea-parent/tree/82ad92d0aa6d8c8c8223eecc1dc22c258115811a/pctseaweb/shinyR_comparison).  
