@@ -88,8 +88,6 @@ public class NewDatasetCreation {
 	@Autowired
 	SingleCellMongoRepository singleCellMongoRepository;
 	
-	int batchSize = 5000;
-
 	@Test
 	public void DatasetCreation() {
             // here will be the code explained below
